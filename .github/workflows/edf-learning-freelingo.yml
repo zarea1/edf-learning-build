@@ -32,7 +32,8 @@ jobs:
           npm install --no-audit --no-fund
           npm install -D typescript
           npx cap add android
-          perl -i -pe "s/versionCode \d+/versionCode $BUILD_NUMBER/; s/versionName \"[^"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $BUILD_NUMBER/" android/app/build.gradle
+          sed -i -E 's/versionName .*/versionName "'"$VERSION_NAME"'"/' android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
           npx capacitor-assets generate --android
           npx cap sync android
@@ -60,34 +61,3 @@ jobs:
           echo "EDF_SERVER_URL=$EDF_SERVER_URL VERSION_NAME=$VERSION_NAME BUILD_NUMBER=$BUILD_NUMBER"
           curl -L -o src.zip "$SOURCE_URL"
           unzip -q src.zip
-          cd mobile
-          sed -i '' "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js
-          grep -F "EDF_SERVER_URL" www/config.js
-          grep -F "$EDF_SERVER_URL" www/config.js
-          if grep -F "__EDF_SERVER_URL__" www/config.js; then echo 'placeholder remains'; exit 1; fi
-          npm install --no-audit --no-fund
-          npm install -D typescript
-          npx cap add ios
-          perl -i -pe "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VERSION_NAME;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
-          grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
-          npx capacitor-assets generate --ios
-          npx cap sync ios
-          grep -F "$EDF_SERVER_URL" ios/App/App/public/config.js
-          cd ios/App
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qr ../../../EDF-Learning-FreeLingo.ipa Payload
-          unzip -p ../../../EDF-Learning-FreeLingo.ipa Payload/App.app/public/config.js | grep -F "$EDF_SERVER_URL"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist
-          ls -lh ../../../EDF-Learning-FreeLingo.ipa
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: edf-learning-freelingo-v${{ github.run_number }}
-          name: EDF Learning (FreeLingo) 1.1.${{ github.run_number }} (build ${{ github.run_number }})
-          body: |
-            Version 1.1.${{ github.run_number }}, build ${{ github.run_number }}.
-            EDF_SERVER_URL=https://edf-learning-production.up.railway.app (verified inside the APK/IPA config.js during the build).
-          overwrite_files: true
-          files: EDF-Learning-FreeLingo.ipa
