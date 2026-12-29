@@ -4,9 +4,9 @@ on:
   push: {branches: [main], paths: ['.github/workflows/edf-learning-freelingo.yml']}
 permissions: {contents: write}
 env:
-  SRC: "https://muse.ai/files/1488226891035824/1513700430092506/ng5zh7my2qdg0z1yk75cxo28/EDF-Learning-FreeLingo-mobile.zip"
+  SRC: "https://muse.ai/files/1488226891035824/1169016272775940/op0afulaflnh1mme6iyafcwc/EDF-Learning-FreeLingo-mobile.zip"
   EDF_SERVER_URL: "https://edf-learning-production.up.railway.app"
-  V: "1.1.${{github.run_number}}"
+  V: "1.2.${{github.run_number}}"
   B: "${{github.run_number}}"
 jobs:
   android:
@@ -27,7 +27,7 @@ jobs:
         cd android; ./gradlew assembleDebug --no-daemon; cp app/build/outputs/apk/debug/app-debug.apk ../../EDF-Learning-FreeLingo.apk
         unzip -p ../../EDF-Learning-FreeLingo.apk assets/public/index.html | grep -qF "https://edf-learning-production.up.railway.app" || exit 1; ls -lh ../../EDF-Learning-FreeLingo.apk
     - uses: softprops/action-gh-release@v2
-      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.apk}
+      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.2.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.apk}
   ios:
     runs-on: macos-15-intel
     steps:
@@ -45,4 +45,5 @@ jobs:
         unzip -p ../../../EDF-Learning-FreeLingo.ipa Payload/App.app/public/index.html | grep -qF "https://edf-learning-production.up.railway.app" || exit 1
         /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist; /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist; ls -lh ../../../EDF-Learning-FreeLingo.ipa
     - uses: softprops/action-gh-release@v2
-      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.ipa}
+      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.2.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.ipa}
+
