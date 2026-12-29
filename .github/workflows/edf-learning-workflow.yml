@@ -1,0 +1,59 @@
+name: EDF Learning APK and IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  # Replace with the new temporary Muse storage URL for EDF-Learning-source-build.zip
+  SOURCE_URL: "https://muse.ai/files/1488226891035824/1046602795161558/yil0fgsu4p73hnzia3kip6ur/EDF-Learning-source-build.zip"
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - name: Download source and build APK
+        run: |
+          curl -L -o src.zip "$SOURCE_URL"
+          unzip -q src.zip
+          cd polymaster-src
+          python3 tools/build.py
+          npm ci --no-audit --no-fund
+          npx cap sync android
+          cd android && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../EDF-Learning.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: edf-learning-v2
+          name: EDF Learning
+          files: EDF-Learning.apk
+  ios:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - name: Download source and build unsigned IPA
+        run: |
+          curl -L -o src.zip "$SOURCE_URL"
+          unzip -q src.zip
+          cd polymaster-src
+          python3 tools/build.py
+          npm ci --no-audit --no-fund
+          npm i @capacitor/ios@8.6.2 --no-audit --no-fund
+          npx cap add ios || true
+          npx cap sync ios
+          cd ios/App
+          pod install || true
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr ../../../EDF-Learning.ipa Payload
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: edf-learning-v2
+          name: EDF Learning
+          files: EDF-Learning.ipa
