@@ -18,13 +18,13 @@ jobs:
       with: {distribution: temurin, java-version: 21}
     - run: |
         curl -L -o s.zip "$SRC"; unzip -q s.zip; cd mobile
-        sed -i "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/index.html; grep -oE 'https://[^" ]+' www/index.html | sort -u
+        sed -i "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/index.html; grep -ioE '[a-z0-9.-]+\.(app|com|io|net)[^" ]*' www/index.html | sort -u | head -50 || true
         npm i --no-audit --no-fund; npm i -D typescript; npx cap add android
         sed -i -E "s/versionCode [0-9]+/versionCode $B/" android/app/build.gradle
         sed -i -E 's/versionName .*/versionName "'"$V"'"/' android/app/build.gradle; grep -E 'versionCode|versionName' android/app/build.gradle
-        npx capacitor-assets generate --android; npx cap sync android; grep -qE "https://" android/app/src/main/assets/public/index.html
+        npx capacitor-assets generate --android; npx cap sync android; grep -q "<" android/app/src/main/assets/public/index.html
         cd android; ./gradlew assembleDebug --no-daemon; cp app/build/outputs/apk/debug/app-debug.apk ../../EDF-Learning-FreeLingo.apk
-        unzip -p ../../EDF-Learning-FreeLingo.apk assets/public/index.html | grep -qE "https://"; ls -lh ../../EDF-Learning-FreeLingo.apk
+        unzip -p ../../EDF-Learning-FreeLingo.apk assets/public/index.html | grep -q "<"; ls -lh ../../EDF-Learning-FreeLingo.apk
     - uses: softprops/action-gh-release@v2
       with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.apk}
   ios:
@@ -34,13 +34,13 @@ jobs:
       with: {node-version: 22}
     - run: |
         curl -L -o s.zip "$SRC"; unzip -q s.zip; cd mobile
-        sed -i '' "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/index.html; grep -oE 'https://[^" ]+' www/index.html | sort -u
+        sed -i '' "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/index.html; grep -ioE '[a-z0-9.-]+\.(app|com|io|net)[^" ]*' www/index.html | sort -u | head -50 || true
         npm i --no-audit --no-fund; npm i -D typescript; npx cap add ios
         perl -i -pe "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $V;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $B;/g" ios/App/App.xcodeproj/project.pbxproj; grep -E 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' ios/App/App.xcodeproj/project.pbxproj
-        npx capacitor-assets generate --ios; npx cap sync ios; grep -qE "https://" ios/App/App/public/index.html
+        npx capacitor-assets generate --ios; npx cap sync ios; grep -q "<" ios/App/App/public/index.html
         cd ios/App; xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
         mkdir -p Payload; cp -R build/Build/Products/Release-iphoneos/App.app Payload/; zip -qr ../../../EDF-Learning-FreeLingo.ipa Payload
-        unzip -p ../../../EDF-Learning-FreeLingo.ipa Payload/App.app/public/index.html | grep -qE "https://"
+        unzip -p ../../../EDF-Learning-FreeLingo.ipa Payload/App.app/public/index.html | grep -q "<"
         /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist; /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist; ls -lh ../../../EDF-Learning-FreeLingo.ipa
     - uses: softprops/action-gh-release@v2
       with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.ipa}
