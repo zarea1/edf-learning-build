@@ -1,63 +1,44 @@
 name: EDF Learning FreeLingo APK and IPA
-on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/edf-learning-freelingo.yml']
-  workflow_dispatch:
-permissions:
-  contents: write
+on: {workflow_dispatch:, push: {branches: [main], paths: ['.github/workflows/edf-learning-freelingo.yml']}}
+permissions: {contents: write}
 env:
-  SOURCE_URL: "https://muse.ai/files/1488226891035824/1497308441858893/evrvju76cusu89h7xz60rn49/EDF-Learning-FreeLingo-mobile.zip"
+  SRC: "https://muse.ai/files/1488226891035824/1497308441858893/evrvju76cusu89h7xz60rn49/EDF-Learning-FreeLingo-mobile.zip"
   EDF_SERVER_URL: "https://edf-learning-production.up.railway.app"
-  VERSION_NAME: "1.1.${{ github.run_number }}"
-  BUILD_NUMBER: "${{ github.run_number }}"
+  V: "1.1.${{github.run_number}}"
+  B: "${{github.run_number}}"
 jobs:
   android:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/setup-node@v5
-        with: {node-version: 22}
-      - uses: actions/setup-java@v5
-        with: {distribution: temurin, java-version: 21}
-      - name: Download mobile shell and build APK
-        run: |
-          echo "EDF_SERVER_URL=$EDF_SERVER_URL VERSION_NAME=$VERSION_NAME BUILD_NUMBER=$BUILD_NUMBER"
-          curl -L -o src.zip "$SOURCE_URL"
-          unzip -q src.zip
-          cd mobile
-          sed -i "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js
-          grep -F "EDF_SERVER_URL" www/config.js
-          grep -F "$EDF_SERVER_URL" www/config.js
-          if grep -F "__EDF_SERVER_URL__" www/config.js; then echo 'placeholder remains'; exit 1; fi
-          npm install --no-audit --no-fund
-          npm install -D typescript
-          npx cap add android
-          sed -i -E "s/versionCode [0-9]+/versionCode $BUILD_NUMBER/" android/app/build.gradle
-          sed -i -E 's/versionName .*/versionName "'"$VERSION_NAME"'"/' android/app/build.gradle
-          grep -E "versionCode|versionName" android/app/build.gradle
-          npx capacitor-assets generate --android
-          npx cap sync android
-          grep -F "$EDF_SERVER_URL" android/app/src/main/assets/public/config.js
-          cd android && ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../EDF-Learning-FreeLingo.apk
-          unzip -p ../../EDF-Learning-FreeLingo.apk assets/public/config.js | grep -F "$EDF_SERVER_URL"
-          ls -lh ../../EDF-Learning-FreeLingo.apk
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: edf-learning-freelingo-v${{ github.run_number }}
-          name: EDF Learning (FreeLingo) 1.1.${{ github.run_number }} (build ${{ github.run_number }})
-          body: |
-            Version 1.1.${{ github.run_number }}, build ${{ github.run_number }}.
-            EDF_SERVER_URL=https://edf-learning-production.up.railway.app (verified inside the APK/IPA config.js during the build).
-          overwrite_files: true
-          files: EDF-Learning-FreeLingo.apk
+    - uses: actions/setup-node@v5
+      with: {node-version: 22}
+    - uses: actions/setup-java@v5
+      with: {distribution: temurin, java-version: 21}
+    - run: |
+        curl -L -o s.zip "$SRC"; unzip -q s.zip; cd mobile
+        sed -i "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js; grep -F "$EDF_SERVER_URL" www/config.js
+        npm i --no-audit --no-fund; npm i -D typescript; npx cap add android
+        sed -i -E "s/versionCode [0-9]+/versionCode $B/" android/app/build.gradle
+        sed -i -E 's/versionName .*/versionName "'"$V"'"/' android/app/build.gradle; grep -E 'versionCode|versionName' android/app/build.gradle
+        npx capacitor-assets generate --android; npx cap sync android; grep -F "$EDF_SERVER_URL" android/app/src/main/assets/public/config.js
+        cd android; ./gradlew assembleDebug --no-daemon; cp app/build/outputs/apk/debug/app-debug.apk ../../EDF-Learning-FreeLingo.apk
+        unzip -p ../../EDF-Learning-FreeLingo.apk assets/public/config.js | grep -F "$EDF_SERVER_URL"; ls -lh ../../EDF-Learning-FreeLingo.apk
+    - uses: softprops/action-gh-release@v2
+      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.apk}
   ios:
     runs-on: macos-15-intel
     steps:
-      - uses: actions/setup-node@v5
-        with: {node-version: 22}
-      - name: Download mobile shell and build unsigned IPA
-        run: |
-          echo "EDF_SERVER_URL=$EDF_SERVER_URL VERSION_NAME=$VERSION_NAME BUILD_NUMBER=$BUILD_NUMBER"
-          curl -L -o src.zip "$SOURCE_URL"
-          unzip -q src.zip
+    - uses: actions/setup-node@v5
+      with: {node-version: 22}
+    - run: |
+        curl -L -o s.zip "$SRC"; unzip -q s.zip; cd mobile
+        sed -i '' "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js; grep -F "$EDF_SERVER_URL" www/config.js
+        npm i --no-audit --no-fund; npm i -D typescript; npx cap add ios
+        perl -i -pe "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $V;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $B;/g" ios/App/App.xcodeproj/project.pbxproj; grep -E 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' ios/App/App.xcodeproj/project.pbxproj
+        npx capacitor-assets generate --ios; npx cap sync ios; grep -F "$EDF_SERVER_URL" ios/App/App/public/config.js
+        cd ios/App; xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+        mkdir -p Payload; cp -R build/Build/Products/Release-iphoneos/App.app Payload/; zip -qr ../../../EDF-Learning-FreeLingo.ipa Payload
+        unzip -p ../../../EDF-Learning-FreeLingo.ipa Payload/App.app/public/config.js | grep -F "$EDF_SERVER_URL"
+        /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist; /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist; ls -lh ../../../EDF-Learning-FreeLingo.ipa
+    - uses: softprops/action-gh-release@v2
+      with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.ipa}
