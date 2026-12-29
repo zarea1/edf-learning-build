@@ -1,5 +1,7 @@
 name: EDF Learning FreeLingo APK and IPA
-on: {workflow_dispatch:, push: {branches: [main], paths: ['.github/workflows/edf-learning-freelingo.yml']}}
+on:
+  workflow_dispatch:
+  push: {branches: [main], paths: ['.github/workflows/edf-learning-freelingo.yml']}
 permissions: {contents: write}
 env:
   SRC: "https://muse.ai/files/1488226891035824/1497308441858893/evrvju76cusu89h7xz60rn49/EDF-Learning-FreeLingo-mobile.zip"
@@ -42,3 +44,4 @@ jobs:
         /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/App.app/Info.plist; /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/App.app/Info.plist; ls -lh ../../../EDF-Learning-FreeLingo.ipa
     - uses: softprops/action-gh-release@v2
       with: {tag_name: "edf-learning-freelingo-v${{github.run_number}}", name: "EDF Learning (FreeLingo) 1.1.${{github.run_number}} build ${{github.run_number}}", overwrite_files: true, files: EDF-Learning-FreeLingo.ipa}
+
