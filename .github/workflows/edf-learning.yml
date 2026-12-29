@@ -28,7 +28,7 @@ jobs:
           name: EDF Learning
           files: EDF-Learning.apk
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/setup-node@v5
         with: {node-version: 22}
