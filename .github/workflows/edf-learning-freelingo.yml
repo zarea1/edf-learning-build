@@ -27,6 +27,7 @@ jobs:
           cd mobile
           sed -i "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js
           npm install --no-audit --no-fund
+          npm install -D typescript
           npx cap add android
           npx capacitor-assets generate --android
           npx cap sync android
@@ -49,6 +50,7 @@ jobs:
           cd mobile
           sed -i '' "s|__EDF_SERVER_URL__|$EDF_SERVER_URL|g" www/config.js
           npm install --no-audit --no-fund
+          npm install -D typescript
           npx cap add ios
           npx capacitor-assets generate --ios
           npx cap sync ios
